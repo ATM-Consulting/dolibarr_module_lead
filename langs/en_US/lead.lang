@@ -135,6 +135,7 @@ LeadStepLabel=Steps Label
 LeadTypeCode=Type code
 LeadTypeLabel=Types Label
 lead@lead=Leads
+object_lead@lead=Leads
 ExportDataset_leadPropal=Propal not linked with lead
 
 #

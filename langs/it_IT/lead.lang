@@ -52,7 +52,7 @@ LeadAboutPage = Lead about page
 #
 # Permissions
 #
-Permission1031111=Abilitazione modulo 
+Permission1031111=Abilitazione modulo
 Permission1031112=Aggiornamento Lead
 Permission1031113=Elimina Lead
 Permission1031114=Esporta Lead
@@ -131,6 +131,7 @@ LeadStepLabel=Steps Label
 LeadTypeCode=Type code
 LeadTypeLabel=Types Label
 lead@lead=Leads
+object_lead@lead=Leads
 ExportDataset_leadPropal=Propal not linked with lead
 
 #

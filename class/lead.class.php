@@ -79,7 +79,8 @@ class Lead extends CommonObject
 	 * @param DoliDb $db handler
 	 * @param int $load_dict status and type dictionnary
 	 */
-	function __construct($db, $load_dict = 1) {
+	public function __construct($db, $load_dict = 1)
+	{
 		global $conf, $user;
 
 		$this->db = $db;
@@ -144,8 +145,10 @@ class Lead extends CommonObject
 
 	/**
 	 * Load status array
+	 * @return mixed
 	 */
-	private function loadStatus() {
+	private function loadStatus()
+	{
 		global $langs;
 
 		$sql = "SELECT rowid, code, label, active FROM " . MAIN_DB_PREFIX . "c_lead_status WHERE active=1";
@@ -153,7 +156,6 @@ class Lead extends CommonObject
 		$resql = $this->db->query($sql);
 		if ($resql) {
 			while ( $obj = $this->db->fetch_object($resql) ) {
-
 				$label = $langs->trans('LeadStatus_' . $obj->code);
 				if ($label == 'LeadStatus_' . $obj->code) {
 					$label = $obj->label;
@@ -173,8 +175,10 @@ class Lead extends CommonObject
 
 	/**
 	 * Load type array
+	 * @return mixed
 	 */
-	private function loadType() {
+	private function loadType()
+	{
 		global $langs;
 
 		$sql = "SELECT rowid, code, label FROM " . MAIN_DB_PREFIX . "c_lead_type  WHERE active=1";
@@ -199,14 +203,17 @@ class Lead extends CommonObject
 		}
 	}
 
-	/*
-	 * Create a event "relance" "A réaliser"
+	/**
+	 * Create a follow-up event "to do" on the lead
+	 *
+	 * @param int|string $dateRelance Date of the event
+	 * @return mixed
 	 */
-
-	function addRelance($dateRelance) {
+	public function addRelance($dateRelance)
+	{
 		global $user,$db,$conf,$langs;
 
-		if(empty($dateRelance)) return false;
+		if (empty($dateRelance)) return false;
 
 		dol_include_once('/comm/action/class/actioncomm.class.php');
 
@@ -221,13 +228,11 @@ class Lead extends CommonObject
 		$a->elementtype = 'lead';
 
 		$actionCommCreationReturn = method_exists($a, 'create') ? $a->create($user) : $a->add($user);
-		if ($actionCommCreationReturn <= 0)
-		{
+		if ($actionCommCreationReturn <= 0) {
 			setEventMessage($langs->trans("ImpossibleToCreateEventLead"), "errors");
 		}
 
-		if ($a->id > 0)
-		{
+		if ($a->id > 0) {
 			$result = $this->add_object_linked('actioncomm', $a->id);
 		}
 
@@ -241,7 +246,8 @@ class Lead extends CommonObject
 	 * @param int $notrigger triggers after, 1=disable triggers
 	 * @return int <0 if KO, Id of created object if OK
 	 */
-	function create($user, $notrigger = 0) {
+	public function create($user, $notrigger = 0)
+	{
 		global $conf, $langs;
 		$error = 0;
 
@@ -378,7 +384,6 @@ class Lead extends CommonObject
 		}
 
 		if (! $error) {
-
 			if (!getDolGlobalString('MAIN_EXTRAFIELDS_DISABLED')) {
 				$result = $this->insertExtraFields();
 				if ($result < 0) {
@@ -389,7 +394,7 @@ class Lead extends CommonObject
 
 		// Commit or rollback
 		if ($error) {
-			foreach ( $this->errors as $errmsg ) {
+			foreach ($this->errors as $errmsg) {
 				dol_syslog(get_class($this) . "::create " . $errmsg, LOG_ERR);
 				$this->error .= ($this->error ? ', ' . $errmsg : $errmsg);
 			}
@@ -407,7 +412,8 @@ class Lead extends CommonObject
 	 * @param int $id object
 	 * @return int <0 if KO, >0 if OK
 	 */
-	function fetch($id) {
+	public function fetch($id)
+	{
 		global $langs;
 		$sql = "SELECT";
 		$sql .= " t.rowid,";
@@ -487,7 +493,8 @@ class Lead extends CommonObject
 	 *
 	 * @return int <0 if KO, >0 if OK
 	 */
-	function fetchAll($sortorder, $sortfield, $limit, $offset, $filter = array()) {
+	public function fetchAll($sortorder, $sortfield, $limit, $offset, $filter = array())
+	{
 		global $langs,$user;
 
 
@@ -525,7 +532,7 @@ class Lead extends CommonObject
 		$sql .= " WHERE t.entity IN (" . getEntity('lead') . ")";
 
 		if (is_array($filter)) {
-			foreach ( $filter as $key => $value ) {
+			foreach ($filter as $key => $value) {
 				if (($key == 't.fk_c_status') || ($key == 't.rowid') || ($key == 'so.rowid') || ($key == 't.fk_c_type') || ($key == 't.fk_user_resp')) {
 					$sql .= ' AND ' . $key . ' = ' . $value;
 				} elseif ($key == 't.date_closure<') {
@@ -538,7 +545,7 @@ class Lead extends CommonObject
 					$sql .= ' AND t.fk_c_status NOT IN (' . $value . ')';
 				} elseif ($key == 't.rowid !IN') {
 					$sql .= ' AND t.rowid NOT IN (' . $value . ')';
-				} elseif (strpos($key,'leadextra.') !== false) {
+				} elseif (strpos($key, 'leadextra.') !== false) {
 					$sql .= ' AND '.$value;
 				} else {
 					$sql .= ' AND ' . $key . ' LIKE \'%' . $this->db->escape($value) . '%\'';
@@ -562,7 +569,6 @@ class Lead extends CommonObject
 			$num = $this->db->num_rows($resql);
 
 			while ( $obj = $this->db->fetch_object($resql) ) {
-
 				$line = new Lead($this->db, 1);
 
 				$line->id = $obj->rowid;
@@ -605,7 +611,8 @@ class Lead extends CommonObject
 	 * @param int $notrigger triggers after, 1=disable triggers
 	 * @return int <0 if KO, >0 if OK
 	 */
-	function update($user = null, $notrigger = 0) {
+	public function update($user = null, $notrigger = 0)
+	{
 		global $conf, $langs;
 		$error = 0;
 
@@ -717,10 +724,8 @@ class Lead extends CommonObject
 		}
 
 		if (! $error) {
-
 			// For avoid conflicts if trigger used
-			if (!getDolGlobalString('MAIN_EXTRAFIELDS_DISABLED'))
-			{
+			if (!getDolGlobalString('MAIN_EXTRAFIELDS_DISABLED')) {
 				$result = $this->insertExtraFields();
 				if ($result < 0) {
 					$error ++;
@@ -730,7 +735,7 @@ class Lead extends CommonObject
 
 		// Commit or rollback
 		if ($error) {
-			foreach ( $this->errors as $errmsg ) {
+			foreach ($this->errors as $errmsg) {
 				dol_syslog(get_class($this) . "::update " . $errmsg, LOG_ERR);
 				$this->error .= ($this->error ? ', ' . $errmsg : $errmsg);
 			}
@@ -749,7 +754,8 @@ class Lead extends CommonObject
 	 * @param int $notrigger triggers after, 1=disable triggers
 	 * @return int <0 if KO, >0 if OK
 	 */
-	function delete($user, $notrigger = 0) {
+	public function delete($user, $notrigger = 0)
+	{
 		global $conf, $langs;
 		$error = 0;
 
@@ -798,7 +804,7 @@ class Lead extends CommonObject
 
 		// Commit or rollback
 		if ($error) {
-			foreach ( $this->errors as $errmsg ) {
+			foreach ($this->errors as $errmsg) {
 				dol_syslog(get_class($this) . "::delete " . $errmsg, LOG_ERR);
 				$this->error .= ($this->error ? ', ' . $errmsg : $errmsg);
 			}
@@ -816,7 +822,8 @@ class Lead extends CommonObject
 	 * @param int $fromid of object to clone
 	 * @return int id of clone
 	 */
-	function createFromClone($fromid) {
+	public function createFromClone($fromid)
+	{
 		global $user, $langs;
 
 		$error = 0;
@@ -858,7 +865,8 @@ class Lead extends CommonObject
 	 *
 	 * @return void
 	 */
-	function initAsSpecimen() {
+	public function initAsSpecimen()
+	{
 		global $conf;
 		$this->id = 0;
 		$this->entity = $conf->entity;
@@ -888,7 +896,8 @@ class Lead extends CommonObject
 	 * @param Societe $objsoc Object
 	 * @return string Reference libre pour la lead
 	 */
-	function getNextNumRef($fk_user = null, Societe $objsoc = null) {
+	public function getNextNumRef($fk_user = null, ?Societe $objsoc = null)
+	{
 		global $conf, $langs;
 		$langs->load("lead@lead");
 
@@ -897,7 +906,7 @@ class Lead extends CommonObject
 		), ( array ) $conf->modules_parts['models']);
 
 		if (getDolGlobalString('LEAD_ADDON')) {
-			foreach ( $dirmodels as $reldir ) {
+			foreach ($dirmodels as $reldir) {
 				$dir = dol_buildpath($reldir . "core/modules/lead/");
 				if (is_dir($dir)) {
 					$handle = opendir($dir);
@@ -945,7 +954,8 @@ class Lead extends CommonObject
 	 * @param int $id object
 	 * @return int <0 if KO, >0 if OK
 	 */
-	function info($id) {
+	public function info($id)
+	{
 		global $langs;
 
 		$sql = "SELECT";
@@ -962,10 +972,10 @@ class Lead extends CommonObject
 				$this->date_creation = $this->db->jdate($obj->datec);
 				$this->date_modification = $this->db->jdate($obj->tms);
 
-				if(property_exists($this, 'user_modification')) $this->user_modification = $obj->fk_user_mod; // deprecated v19
-				if(property_exists($this, 'user_modification_id')) $this->user_modification_id = $obj->fk_user_mod;
-				if(property_exists($this, 'user_creation')) $this->user_creation = $obj->fk_user_author; // deprecated v19
-				if(property_exists($this, 'user_creation_id')) $this->user_creation_id = $obj->fk_user_author;
+				if (property_exists($this, 'user_modification')) $this->user_modification = $obj->fk_user_mod; // deprecated v19
+				if (property_exists($this, 'user_modification_id')) $this->user_modification_id = $obj->fk_user_mod;
+				if (property_exists($this, 'user_creation')) $this->user_creation = $obj->fk_user_author; // deprecated v19
+				if (property_exists($this, 'user_creation_id')) $this->user_creation_id = $obj->fk_user_author;
 			}
 			$this->db->free($resql);
 			return 1;
@@ -981,7 +991,8 @@ class Lead extends CommonObject
 	 *
 	 * @return number
 	 */
-	public function getRealAmount() {
+	public function getRealAmount()
+	{
 		$totalinvoiceamount = 0;
 		$totalproposalamount = 0;
 
@@ -1036,7 +1047,8 @@ class Lead extends CommonObject
 	 *
 	 * @return int <0 if KO, >0 if OK
 	 */
-	public function isObjectSignedExists() {
+	public function isObjectSignedExists()
+	{
 		$nbobjectwined = 0;
 
 		// Count nb propal wined for this lead
@@ -1091,7 +1103,8 @@ class Lead extends CommonObject
 	 * @param int $fieldid of field to use for the select MAX and MIN
 	 * @return int <0 if KO, >0 if OK
 	 */
-	function load_previous_next_ref_custom($filter, $fieldid) {
+	public function load_previous_next_ref_custom($filter, $fieldid) // phpcs:ignore PEAR.NamingConventions.ValidFunctionName
+	{
 		global $conf, $user;
 
 		if (! $this->table_element) {
@@ -1169,7 +1182,8 @@ class Lead extends CommonObject
 	 *
 	 * @return int if KO, >0 if OK
 	 */
-	public function fetchDocumentLink($id, $tablename) {
+	public function fetchDocumentLink($id, $tablename)
+	{
 		global $langs;
 		$this->doclines = array ();
 		if (! empty($id)) {
@@ -1221,7 +1235,8 @@ class Lead extends CommonObject
 	 *
 	 * @return int if KO, >0 if OK
 	 */
-	public function fetchLeadLink($id, $tablename) {
+	public function fetchLeadLink($id, $tablename)
+	{
 		global $langs;
 
 		$this->doclines = array ();
@@ -1267,7 +1282,8 @@ class Lead extends CommonObject
 	 *
 	 * @return int if KO, >0 if OK
 	 */
-	public function getNomUrl($withpicto = 0) {
+	public function getNomUrl($withpicto = 0)
+	{
 		global $langs;
 
 		$result = '';
@@ -1293,7 +1309,8 @@ class Lead extends CommonObject
 	 *
 	 * @return string
 	 */
-	public function getLibStatut($mode = 0) {
+	public function getLibStatut($mode = 0)
+	{
 		if (! empty($this->fk_c_status)) {
 			return $this->LibStatut($this->fk_c_status, $mode);
 		} else {
@@ -1308,7 +1325,8 @@ class Lead extends CommonObject
 	 *
 	 * @return string
 	 */
-	public function LibStatut($statut, $mode) {
+	public function LibStatut($statut, $mode) // phpcs:ignore PEAR.NamingConventions.ValidFunctionName
+	{
 		if ($mode == 0) {
 			return $this->status[$statut];
 		} elseif ($mode == 1) {
@@ -1318,8 +1336,7 @@ class Lead extends CommonObject
 				return img_picto($this->status[$statut], 'statut3') . ' ' . $this->status[$statut];
 			elseif ($statut == 7)
 				return img_picto($this->status[$statut], 'statut8') . ' ' . $this->status[$statut];
-			else
-				return img_picto($this->status[$statut], 'statut1') . ' ' . $this->status[$statut];
+			else return img_picto($this->status[$statut], 'statut1') . ' ' . $this->status[$statut];
 		} elseif ($mode == 2) {
 			if ($statut == 1)
 				return img_picto($this->status[$statut], 'statut0');
@@ -1327,8 +1344,7 @@ class Lead extends CommonObject
 				return img_picto($this->status[$statut], 'statut3');
 			elseif ($statut == 7)
 				return img_picto($this->status[$statut], 'statut8');
-			else
-				return img_picto($this->status[$statut], 'statut1');
+			else return img_picto($this->status[$statut], 'statut1');
 		}
 		// Unsupported mode
 		return '';
@@ -1341,7 +1357,8 @@ class Lead extends CommonObject
 	 *
 	 * @return int <0 if KO
 	 */
-	public function closeAllProposal(User $user) {
+	public function closeAllProposal(User $user)
+	{
 		global $langs, $conf;
 
 		$error = 0;
@@ -1352,7 +1369,6 @@ class Lead extends CommonObject
 			require_once DOL_DOCUMENT_ROOT . '/comm/propal/class/propal.class.php';
 
 			if (empty($error)) {
-
 				$ret = $this->fetchDocumentLink($this->id, $this->listofreferent['propal']['table']);
 				if ($result < 0) {
 					$this->errors[] = $this->error;
@@ -1367,13 +1383,12 @@ class Lead extends CommonObject
 				$elementarray = $this->doclines;
 				if (count($elementarray) > 0 && is_array($elementarray)) {
 					$num = count($elementarray);
-					foreach ( $elementarray as $line ) {
-
+					foreach ($elementarray as $line) {
 						$element = new $classname($this->db);
 						$element->fetch($line->fk_source);
 						// Close only proposal not already close
 						if ($element->statut != 3 && $element->statut != 2) {
-							if(method_exists($element, 'cloture')) {
+							if (method_exists($element, 'cloture')) {
 								$result = $element->cloture($user, 3, $langs->trans('LeadPropalCloseByLead', $this->ref));
 							} else {
 								$result = $element->closeProposal($user, 3, $langs->trans('LeadPropalCloseByLead', $this->ref));
@@ -1394,7 +1409,7 @@ class Lead extends CommonObject
 		}
 
 		// Error
-		foreach ( $this->errors as $errmsg ) {
+		foreach ($this->errors as $errmsg) {
 			dol_syslog(get_class($this) . "::" . __METHOD__ . " " . $errmsg, LOG_ERR);
 			$this->error .= ($this->error ? ', ' . $errmsg : $errmsg);
 		}
@@ -1406,12 +1421,13 @@ class Lead extends CommonObject
 	/**
 	 * Change proposal link to lead
 	 *
-	 * @param User $user
-	 * @param array $propal_to_update
-	 * @param string $status
+	 * @param User $user User
+	 * @param array $propal_to_update Propal to update
+	 * @param string $status Status
 	 * @return number
 	 */
-	public function setProposalsStatus(User $user, $propal_to_update = array(), $status = '') {
+	public function setProposalsStatus(User $user, $propal_to_update = array(), $status = '')
+	{
 		global $langs,$conf;
 
 		$error = 0;
@@ -1419,18 +1435,16 @@ class Lead extends CommonObject
 		$this->db->begin();
 
 		if (isModEnabled('propal')) {
-
-
 			require_once DOL_DOCUMENT_ROOT . '/comm/propal/class/propal.class.php';
 
 			$element = new Propal($this->db);
 
 			if ($status == 'close') {
 				if (count($propal_to_update) > 0 && is_array($propal_to_update)) {
-					foreach ( $propal_to_update as $id ) {
+					foreach ($propal_to_update as $id) {
 						$element->fetch($id);
 						if ($element->statut == $element::STATUS_DRAFT ||  $element->statut == $element::STATUS_VALIDATED) {
-							if(method_exists($element, 'cloture')) {
+							if (method_exists($element, 'cloture')) {
 								$result = $element->cloture($user, $element::STATUS_NOTSIGNED, $langs->trans('LeadPropalCloseByLead', $this->ref));
 							} else {
 								$result = $element->closeProposal($user, $element::STATUS_NOTSIGNED, $langs->trans('LeadPropalCloseByLead', $this->ref));
@@ -1446,10 +1460,10 @@ class Lead extends CommonObject
 
 			if ($status == 'win') {
 				if (count($propal_to_update) > 0 && is_array($propal_to_update)) {
-					foreach ( $propal_to_update as $id ) {
+					foreach ($propal_to_update as $id) {
 						$element->fetch($id);
 						if ($element->statut == $element::STATUS_DRAFT ||  $element->statut == $element::STATUS_VALIDATED) {
-							if(method_exists($element, 'cloture')) {
+							if (method_exists($element, 'cloture')) {
 								$result = $element->cloture($user, $element::STATUS_SIGNED, $langs->trans('LeadPropalCloseSignedByLead', $this->ref));
 							} else {
 								$result = $element->closeProposal($user, $element::STATUS_SIGNED, $langs->trans('LeadPropalCloseSignedByLead', $this->ref));
@@ -1470,7 +1484,7 @@ class Lead extends CommonObject
 		}
 
 		// Error
-		foreach ( $this->errors as $errmsg ) {
+		foreach ($this->errors as $errmsg) {
 			dol_syslog(get_class($this) . "::" . __METHOD__ . " " . $errmsg, LOG_ERR);
 			$this->error .= ($this->error ? ', ' . $errmsg : $errmsg);
 		}
@@ -1482,12 +1496,12 @@ class Lead extends CommonObject
 	 * Return a link on thirdparty (with picto)
 	 *
 	 * @param int $withpicto Add picto into link (0=No picto, 1=Include picto with link, 2=Picto only)
-	 * @param string $option Target of link ('', 'customer', 'prospect', 'supplier')
 	 * @param int $maxlen Max length of name
 	 * @param integer $notooltip 1=Disable tooltip
 	 * @return string String with URL
 	 */
-	function getNomUrlCompany($withpicto = 0, $maxlen = 0, $notooltip = 0) {
+	public function getNomUrlCompany($withpicto = 0, $maxlen = 0, $notooltip = 0)
+	{
 		global $conf, $langs;
 
 		$name = $this->thirdparty->name ? $this->thirdparty->name : $this->thirdparty->nom;
