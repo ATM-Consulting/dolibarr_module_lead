@@ -52,7 +52,12 @@ if (isModEnabled('margin')) {
 
 $extrafields = new ExtraFields($db);
 $extralabels = $extrafields->fetch_name_optionals_label($object->table_element, true);
-$search_array_options=$extrafields->getOptionalsFromPost($extralabels,'','search_');
+$search_array_options=$extrafields->getOptionalsFromPost($extralabels, '', 'search_');
+foreach ($extrafields->attributes['lead']['perms'] ?? array() as $key => $perms) {
+	if ((string) $perms !== '' && (int) dol_eval((string) $perms, 1, 1, '1') <= 0) {
+		unset($extrafields->attributes['lead']['label'][$key], $search_array_options['search_options_'.$key]);
+	}
+}
 
 // Security check
 if (! $user->hasRight('lead', 'read'))
@@ -64,20 +69,25 @@ $page = GETPOST('page', 'int');
 $page = intval($page);
 
 //Socid is fill when come from thirdparty tabs
-$socid=GETPOST('socid','int');
+$socid = (int) GETPOST('socid', 'int');
+if ($user->socid > 0) {
+	$socid = (int) $user->socid;
+} elseif ($socid > 0) {
+	restrictedArea($user, 'societe', $socid, '&societe');
+}
 
 //view type is special predefined filter
-$viewtype=GETPOST('viewtype','alpha');
+$viewtype=GETPOST('viewtype', 'alpha');
 
 // Search criteria
-$search_commercial = GETPOST("search_commercial",'alpha');
-$search_soc = GETPOST("search_soc",'alpha');
-$search_ref = GETPOST("search_ref",'alpha');
-$search_ref_int = GETPOST("search_ref_int",'alpha');
-$search_type = GETPOST('search_type','alpha');
+$search_commercial = GETPOST("search_commercial", 'alpha');
+$search_soc = GETPOST("search_soc", 'alpha');
+$search_ref = GETPOST("search_ref", 'alpha');
+$search_ref_int = GETPOST("search_ref_int", 'alpha');
+$search_type = GETPOST('search_type', 'alpha');
 if ($search_type == - 1)
 	$search_type = 0;
-$search_status = GETPOST('search_status','alpha');
+$search_status = GETPOST('search_status', 'alpha');
 if ($search_status == - 1)
 	$search_status = 0;
 $search_month = GETPOST('search_month', 'alpha');
@@ -87,7 +97,7 @@ $search_invoiceref = GETPOST('search_invoiceref', 'alpha');
 $search_propalref = GETPOST('search_propalref', 'alpha');
 $search_propalid = GETPOST('search_propalid', 'alpha');
 
-$link_element = GETPOST("link_element",'alpha');
+$link_element = GETPOST("link_element", 'alpha');
 if (! empty($link_element)) {
 	$action = 'link_element';
 }
@@ -147,21 +157,19 @@ if (!empty($viewtype)) {
 }
 
 // Initialize context for list
-$contextpage=GETPOST('contextpage','aZ')?GETPOST('contextpage','aZ'):'leadlist';
+$contextpage=GETPOST('contextpage', 'aZ')?GETPOST('contextpage', 'aZ'):'leadlist';
 
 // Add $option from extra fields
-foreach ($search_array_options as $key => $val)
-{
+foreach ($search_array_options as $key => $val) {
 	$crit=$val;
-	$tmpkey=preg_replace('/search_options_/','',$key);
+	$tmpkey=preg_replace('/search_options_/', '', $key);
 	$typ= $extrafields->attributes['lead']['type'][$tmpkey];
 	if ($val != '') {
 		$option.='&search_options_'.$tmpkey.'='.urlencode($val);
 	}
 	$mode=0;
 	if (in_array($typ, array('int','double'))) $mode=1;    // Search on a numeric
-	if ($val && ( ($crit != '' && ! in_array($typ, array('select'))) || ! empty($crit)))
-	{
+	if ($val && ( ($crit != '' && ! in_array($typ, array('select'))) || ! empty($crit))) {
 		$filter['leadextra.'.$tmpkey]=natural_search('leadextra.'.$tmpkey, $crit, $mode, 1);
 	}
 }
@@ -172,54 +180,62 @@ if (! empty($contextpage) && $contextpage != $_SERVER["PHP_SELF"]) $option.='&co
 $arrayfields = array(
 		't.ref' => array(
 				'label' => $langs->trans("Ref"),
-				'checked' => 1
+				'checked' => 1,
+				'position' => 10
 		),
 		't.ref_int' => array(
 				'label' => $langs->trans("LeadRefInt"),
-				'checked' => 1
+				'checked' => 1,
+				'position' => 20
 		),
 		'so.nom' => array(
 				'label' => $langs->trans("Customer"),
-				'checked' => 1
+				'checked' => 1,
+				'position' => 30
 		),
 		'usr.lastname' => array(
 				'label' => $langs->trans("LeadCommercial"),
-				'checked' => 1
+				'checked' => 1,
+				'position' => 40
 		),
 		'leadsta.label' => array(
 				'label' => $langs->trans("LeadStatus"),
-				'checked' => 1
+				'checked' => 1,
+				'position' => 50
 		),
 		'leadtype.label' => array(
 				'label' => $langs->trans("LeadType"),
-				'checked' => 1
+				'checked' => 1,
+				'position' => 60
 		),
 		't.amount_prosp' => array(
 				'label' => $langs->trans("LeadAmountGuess"),
-				'checked' => 1
+				'checked' => 1,
+				'position' => 70
 		),
 		't.date_closure' => array(
 				'label' => $langs->trans("LeadDeadLine"),
-				'checked' => 1
+				'checked' => 1,
+				'position' => 100
 		),
 );
 
-if (isModEnabled('margin')){
-	$arrayfields['margin'] = array('label'=>$langs->trans("Margin"), 'checked'=>0);
-	$arrayfields['markRate'] = array('label'=>$langs->trans("MarkRate"), 'checked'=>0);
+if (isModEnabled('margin') && $user->hasRight('margins', 'liretous')) {
+	$arrayfields['margin'] = array('label'=>$langs->trans("Margin"), 'checked'=>0, 'position'=>80);
+	$arrayfields['markRate'] = array('label'=>$langs->trans("MarkRate"), 'checked'=>0, 'position'=>90);
 }
 
 // Extra fields
 $TExtrafieldsLabel = $extrafields->attributes['lead']['label']?? [];
 if (is_array($TExtrafieldsLabel) && count($TExtrafieldsLabel)) {
-	foreach ($TExtrafieldsLabel as $key => $val ) {
+	foreach ($TExtrafieldsLabel as $key => $val) {
 		$typeofextrafield=$TExtrafieldsLabel[$key];
 		if ($typeofextrafield!='separate') {
 			$arrayfields["leadextra." . $key] = array(
 					'label' => $TExtrafieldsLabel[$key],
 					'checked' => $extrafields->attributes['lead']['list'][$key],
-					'position' => $extrafields->attributes['lead']['pos'][$key],
-					'enabled' => $extrafields->attributes['lead']['perms'][$key]
+					'position' => 1000 + (int) $extrafields->attributes['lead']['pos'][$key],
+					'enabled' => 1
 			);
 		}
 	}
@@ -246,8 +262,14 @@ llxHeader('', $title);
 
 include DOL_DOCUMENT_ROOT.'/core/actions_changeselectedfields.inc.php';
 
+$canMove = ((int) DOL_VERSION >= 25);
+if ($canMove) {
+	include DOL_DOCUMENT_ROOT.'/core/tpl/arrayfield_object_position_fields.tpl.php';
+}
+$arrayfields = dol_sort_array($arrayfields, 'position');
+
 // Do we click on purge search criteria ?
-if (GETPOST("button_removefilter_x",'alpha') || GETPOST("button_removefilter.x",'alpha') || GETPOST("button_removefilter",'alpha')) {
+if (GETPOST("button_removefilter_x", 'alpha') || GETPOST("button_removefilter.x", 'alpha') || GETPOST("button_removefilter", 'alpha')) {
 	$search_commercial = '';
 	$search_soc = '';
 	$search_ref = '';
@@ -261,7 +283,7 @@ if (GETPOST("button_removefilter_x",'alpha') || GETPOST("button_removefilter.x",
 	$search_propalref='';
 	$search_propalid='';
 	$search_array_options=array();
-	$filter=array();
+	$filter = $socid > 0 ? array('so.rowid' => $socid) : array();
 }
 
 if (!empty($socid)) {
@@ -272,7 +294,7 @@ if (!empty($socid)) {
 	$head = societe_prepare_head($soc);
 	$nbtotalofrecords = $object->fetchAll('', '', 0, 0, $filter);
 
-	print dol_get_fiche_head($head, 'tabLead', $langs->trans("Module103111Name") . $nbtotalofrecords,1, $soc->picto);
+	print dol_get_fiche_head($head, 'tabLead', $langs->trans("Module103111Name") . $nbtotalofrecords, 1, $soc->picto);
 	$linkback = '<a href="'.DOL_URL_ROOT.'/societe/list.php?restore_lastsearch_values=1">'.$langs->trans("BackToList").'</a>';
 	$morehtmlref = '';
 
@@ -294,7 +316,7 @@ if ($resql != - 1) {
 	print_barre_liste($title, $page, $_SERVER['PHP_SELF'], $option, $sortfield, $sortorder, '', $num, $nbtotalofrecords);
 
 	$varpage=empty($contextpage)?$_SERVER["PHP_SELF"]:$contextpage;
-	$selectedfields=$form->multiSelectArrayWithCheckbox('selectedfields', $arrayfields, $varpage);
+	$selectedfields=$form->multiSelectArrayWithCheckbox('selectedfields', $arrayfields, $varpage, '', $canMove ? 1 : 0);
 
 	print '<form method="post" action="' . $_SERVER['PHP_SELF'] . '" name="search_form">' . "\n";
 
@@ -315,7 +337,7 @@ if ($resql != - 1) {
 	print '<input type="hidden" name="contextpage" value="'.$contextpage.'">';
 	print '<input type="hidden" name="formfilteraction" id="formfilteraction" value="list">';
 
-	$moreforfilter = $langs->trans('Period') . '(' . $langs->trans("LeadDateDebut") . ')' . ': ';
+	$moreforfilter = $langs->trans('Period') . '(' . $langs->trans("LeadDateDebut") . '): ';
 	$moreforfilter .= $langs->trans('Month') . ':<input class="flat" type="text" size="4" name="search_month" value="' . $search_month . '">';
 	$moreforfilter .= $langs->trans('Year') . ':' . $formother->selectyear($search_year ? $search_year : - 1, 'search_year', 1, 20, 5);
 
@@ -329,113 +351,100 @@ if ($resql != - 1) {
 	print '<div class="div-table-responsive">';
 	print '<table class="tagtable nobottomiftotal liste listwithfilterbefore" width="100%">';
 	print '<tr class="liste_titre">';
-	if (! empty($arrayfields['t.ref']['checked'])) print_liste_field_titre($langs->trans("Ref"), $_SERVER['PHP_SELF'], "t.ref", "", $option, '', $sortfield, $sortorder);
-	if (! empty($arrayfields['t.ref_int']['checked'])) print_liste_field_titre($langs->trans("LeadRefInt"), $_SERVER['PHP_SELF'], "t.ref_int", "", $option, '', $sortfield, $sortorder);
-	if (! empty($arrayfields['so.nom']['checked'])) print_liste_field_titre($langs->trans("Customer"), $_SERVER['PHP_SELF'], "so.nom", "", $option, '', $sortfield, $sortorder);
-	if (! empty($arrayfields['usr.lastname']['checked'])) print_liste_field_titre($langs->trans("LeadCommercial"), $_SERVER['PHP_SELF'], "usr.lastname", "", $option, '', $sortfield, $sortorder);
-	if (! empty($arrayfields['leadsta.label']['checked'])) print_liste_field_titre($langs->trans("LeadStatus"), $_SERVER['PHP_SELF'], "leadsta.label", "", $option, '', $sortfield, $sortorder);
-	if (! empty($arrayfields['leadtype.label']['checked'])) print_liste_field_titre($langs->trans("LeadType"), $_SERVER['PHP_SELF'], "leadtype.label", "", $option, '', $sortfield, $sortorder);
-	if (! empty($arrayfields['t.amount_prosp']['checked'])) print_liste_field_titre($langs->trans("LeadAmountGuess"), $_SERVER['PHP_SELF'], "t.amount_prosp", "", $option, 'align="right"', $sortfield, $sortorder);
-	print_liste_field_titre($langs->trans("LeadRealAmount"), $_SERVER['PHP_SELF'], "", "", $option, 'align="right"', $sortfield, $sortorder);
-	if (isModEnabled('margin')) {
-		if (!empty($arrayfields['margin']['checked'])) print_liste_field_titre($arrayfields['margin']['label'], $_SERVER["PHP_SELF"], "", "", "$option", 'align="center"', $sortfield, $sortorder);
-		if (!empty($arrayfields['markRate']['checked'])) print_liste_field_titre($arrayfields['markRate']['label'], $_SERVER["PHP_SELF"], "", "", "$option", 'align="center"', $sortfield, $sortorder);
-	}
-	if (! empty($arrayfields['t.date_closure']['checked'])) print_liste_field_titre($langs->trans("LeadDeadLine"), $_SERVER['PHP_SELF'], "t.date_closure", "", $option, 'align="right"', $sortfield, $sortorder);
+	foreach ($arrayfields as $columnKey => $column) {
+		if ($columnKey == 't.ref' && !empty($arrayfields['t.ref']['checked'])) print_liste_field_titre($langs->trans("Ref"), $_SERVER['PHP_SELF'], "t.ref", "", $option, '', $sortfield, $sortorder);
+		if ($columnKey == 't.ref_int' && !empty($arrayfields['t.ref_int']['checked'])) print_liste_field_titre($langs->trans("LeadRefInt"), $_SERVER['PHP_SELF'], "t.ref_int", "", $option, '', $sortfield, $sortorder);
+		if ($columnKey == 'so.nom' && !empty($arrayfields['so.nom']['checked'])) print_liste_field_titre($langs->trans("Customer"), $_SERVER['PHP_SELF'], "so.nom", "", $option, '', $sortfield, $sortorder);
+		if ($columnKey == 'usr.lastname' && !empty($arrayfields['usr.lastname']['checked'])) print_liste_field_titre($langs->trans("LeadCommercial"), $_SERVER['PHP_SELF'], "usr.lastname", "", $option, '', $sortfield, $sortorder);
+		if ($columnKey == 'leadsta.label' && !empty($arrayfields['leadsta.label']['checked'])) print_liste_field_titre($langs->trans("LeadStatus"), $_SERVER['PHP_SELF'], "leadsta.label", "", $option, '', $sortfield, $sortorder);
+		if ($columnKey == 'leadtype.label' && !empty($arrayfields['leadtype.label']['checked'])) print_liste_field_titre($langs->trans("LeadType"), $_SERVER['PHP_SELF'], "leadtype.label", "", $option, '', $sortfield, $sortorder);
+		if ($columnKey == 't.amount_prosp' && !empty($arrayfields['t.amount_prosp']['checked'])) print_liste_field_titre($langs->trans("LeadAmountGuess"), $_SERVER['PHP_SELF'], "t.amount_prosp", "", $option, 'align="right"', $sortfield, $sortorder);
+		if ($columnKey == 't.amount_prosp') print_liste_field_titre($langs->trans("LeadRealAmount"), $_SERVER['PHP_SELF'], "", "", $option, 'align="right"', $sortfield, $sortorder);
+		if (isModEnabled('margin')) {
+			if ($columnKey == 'margin' && !empty($arrayfields['margin']['checked'])) print_liste_field_titre($arrayfields['margin']['label'], $_SERVER["PHP_SELF"], "", "", "$option", 'align="center"', $sortfield, $sortorder);
+			if ($columnKey == 'markRate' && !empty($arrayfields['markRate']['checked'])) print_liste_field_titre($arrayfields['markRate']['label'], $_SERVER["PHP_SELF"], "", "", "$option", 'align="center"', $sortfield, $sortorder);
+		}
+		if ($columnKey == 't.date_closure' && !empty($arrayfields['t.date_closure']['checked'])) print_liste_field_titre($langs->trans("LeadDeadLine"), $_SERVER['PHP_SELF'], "t.date_closure", "", $option, 'align="right"', $sortfield, $sortorder);
 
-	// Extra fields
-	$TExtrafieldsLabels = $extrafields->attributes['lead']['label'] ?? [];
-	if (is_array($TExtrafieldsLabels) && count($TExtrafieldsLabels))
-	{
-		foreach($TExtrafieldsLabels as $key => $val)
-		{
-			if (! empty($arrayfields["leadextra.".$key]['checked']))
-			{
+		// Extra fields
+		if (strpos($columnKey, 'leadextra.') === 0) {
+			$key = substr($columnKey, strlen('leadextra.'));
+			if (! empty($arrayfields["leadextra.".$key]['checked'])) {
 				$align=$extrafields->getAlignFlag($key);
-				print_liste_field_titre($extralabels[$key],$_SERVER["PHP_SELF"],"leadextra.".$key,"",$option,($align?'align="'.$align.'"':''),$sortfield,$sortorder);
+				print_liste_field_titre($extralabels[$key], $_SERVER["PHP_SELF"], "leadextra.".$key, "", $option, ($align?'align="'.$align.'"':''), $sortfield, $sortorder);
 			}
 		}
 	}
 
-	print_liste_field_titre($selectedfields, $_SERVER["PHP_SELF"],"",'','','align="right"',$sortfield,$sortorder,'maxwidthsearch ');
+	print_liste_field_titre($selectedfields, $_SERVER["PHP_SELF"], "", '', '', 'align="right"', $sortfield, $sortorder, 'maxwidthsearch ');
 	print '<td>';
 	print '</td>';
 	print "</tr>\n";
 
 	print '<tr class="liste_titre">';
-	if (! empty($arrayfields['t.ref']['checked']))
-	{
-		print '<td><input type="text" class="flat" name="search_ref" value="' . $search_ref . '" size="5"></td>';
-	}
-	if (! empty($arrayfields['t.ref_int']['checked']))
-	{
-		print '<td><input type="text" class="flat" name="search_ref_int" value="' . $search_ref_int . '" size="5"></td>';
-	}
-	if (! empty($arrayfields['so.nom']['checked']))
-	{
-		print '<td class="liste_titre">';
-		print '<input type="text" class="flat" name="search_soc" value="' . $search_soc . '" size="20">';
-		print '</td>';
-	}
+	foreach ($arrayfields as $columnKey => $column) {
+		if ($columnKey == 't.ref' && !empty($arrayfields['t.ref']['checked'])) {
+			print '<td><input type="text" class="flat" name="search_ref" value="' . $search_ref . '" size="5"></td>';
+		}
+		if ($columnKey == 't.ref_int' && !empty($arrayfields['t.ref_int']['checked'])) {
+			print '<td><input type="text" class="flat" name="search_ref_int" value="' . $search_ref_int . '" size="5"></td>';
+		}
+		if ($columnKey == 'so.nom' && !empty($arrayfields['so.nom']['checked'])) {
+			print '<td class="liste_titre">';
+			print '<input type="text" class="flat" name="search_soc" value="' . $search_soc . '" size="20">';
+			print '</td>';
+		}
 
-	if (! empty($arrayfields['usr.lastname']['checked']))
-	{
-		print '<td class="liste_titre">';
-		print $formother->select_salesrepresentatives($search_commercial, 'search_commercial', $user);
-		print '</td>';
-	}
+		if ($columnKey == 'usr.lastname' && !empty($arrayfields['usr.lastname']['checked'])) {
+			print '<td class="liste_titre">';
+			print $formother->select_salesrepresentatives($search_commercial, 'search_commercial', $user);
+			print '</td>';
+		}
 
-	if (! empty($arrayfields['leadsta.label']['checked']))
-	{
-		print '<td class="liste_titre">';
-		print $formlead->select_lead_status($search_status, 'search_status', 1);
-		print '</td>';
-	}
+		if ($columnKey == 'leadsta.label' && !empty($arrayfields['leadsta.label']['checked'])) {
+			print '<td class="liste_titre">';
+			print $formlead->select_lead_status($search_status, 'search_status', 1);
+			print '</td>';
+		}
 
-	if (! empty($arrayfields['leadtype.label']['checked']))
-	{
-		print '<td class="liste_titre">';
-		print $formlead->select_lead_type($search_type, 'search_type', 1);
-		print '</td>';
-	}
+		if ($columnKey == 'leadtype.label' && !empty($arrayfields['leadtype.label']['checked'])) {
+			print '<td class="liste_titre">';
+			print $formlead->select_lead_type($search_type, 'search_type', 1);
+			print '</td>';
+		}
 
-	if (! empty($arrayfields['t.amount_prosp']['checked']))
-	{
-		// amount guess
-		print '<td id="totalamountguess" align="right"></td>';
-	}
-	// amount real
-	print '<td id="totalamountreal" align="right"></td>';
+		if ($columnKey == 't.amount_prosp' && !empty($arrayfields['t.amount_prosp']['checked'])) {
+			// amount guess
+			print '<td id="totalamountguess" align="right"></td>';
+		}
+		// amount real
+		if ($columnKey == 't.amount_prosp') {
+			print '<td id="totalamountreal" align="right"></td>';
+		}
 
-	if (!empty($arrayfields['margin']['checked'])){
-		print '<td id="totalmargin" align="right"></td>';
-	}
-	if (!empty($arrayfields['markRate']['checked'])){
-		print '<td align="right"></td>';
-	}
+		if ($columnKey == 'margin' && !empty($arrayfields['margin']['checked'])) {
+			print '<td id="totalmargin" align="right"></td>';
+		}
+		if ($columnKey == 'markRate' && !empty($arrayfields['markRate']['checked'])) {
+			print '<td align="right"></td>';
+		}
 
-	if (! empty($arrayfields['t.date_closure']['checked']))
-	{
-		// dt closure
-		print '<td></td>';
-	}
+		if ($columnKey == 't.date_closure' && !empty($arrayfields['t.date_closure']['checked'])) {
+			// dt closure
+			print '<td></td>';
+		}
 
 
-	// Extra fields
-	$TExtrafieldsLabels = $extrafields->attributes['lead']['label']?? [];
-	if (is_array($TExtrafieldsLabels) && count($TExtrafieldsLabels))
-	{
-		foreach($TExtrafieldsLabels as $key => $val)
-		{
-			if (! empty($arrayfields["leadextra.".$key]['checked']))
-			{
+		// Extra fields
+		if (strpos($columnKey, 'leadextra.') === 0) {
+			$key = substr($columnKey, strlen('leadextra.'));
+			if (! empty($arrayfields["leadextra.".$key]['checked'])) {
 				$align=$extrafields->getAlignFlag($key);
 				$typeofextrafield= $extrafields->attributes['lead']['type'];;
 				print '<td class="liste_titre'.($align?' '.$align:'').'">';
-				if (in_array($typeofextrafield, array('varchar', 'int', 'double', 'select')))
-				{
+				if (in_array($typeofextrafield, array('varchar', 'int', 'double', 'select'))) {
 					$crit=$val;
-					$tmpkey=preg_replace('/search_options_/','',$key);
+					$tmpkey=preg_replace('/search_options_/', '', $key);
 					$searchclass='';
 					if (in_array($typeofextrafield, array('varchar', 'select'))) $searchclass='searchstring';
 					if (in_array($typeofextrafield, array('int', 'double'))) $searchclass='searchnum';
@@ -460,8 +469,8 @@ if ($resql != - 1) {
 	$var = true;
 	$totalamountguess = 0;
 	$totalamountreal = 0;
-    $totalmargin = 0;
-    $totalarray = array('nbfield' => 0);
+	$totalmargin = 0;
+	$totalarray = array('nbfield' => 0);
 
 	foreach ($object->lines as $line) {
 		/**
@@ -475,14 +484,14 @@ if ($resql != - 1) {
 			$marginInfos["total_margin"] = 0;
 			$marginInfos["total_mark_rate"] = 0;
 			$countProp = 0;
-			foreach ($lead->doclines as $propalArray){
+			foreach ($lead->doclines as $propalArray) {
 				$propal->fetch($propalArray->fk_source);
 				$marginInfosPropal = $formmargin->getMarginInfosArray($propal);
 				$marginInfos["total_margin"] += $marginInfosPropal["total_margin"];
 				$marginInfos["total_mark_rate"] += floatval($marginInfosPropal["total_mark_rate"]);
 				$countProp++;
 			}
-			if ($countProp > 0){
+			if ($countProp > 0) {
 				$marginInfos["total_mark_rate"] = $marginInfos["total_mark_rate"] / $countProp;
 			}
 		}
@@ -490,156 +499,145 @@ if ($resql != - 1) {
 		// Affichage tableau des lead
 		$var = ! $var;
 		print '<tr ' . $bc[$var] . '>';
+		foreach ($arrayfields as $columnKey => $column) {
+			if ($columnKey == 't.ref' && !empty($arrayfields['t.ref']['checked'])) {
+				// Ref
+				print '<td><a href="card.php?id=' . $line->id . '&lead=1">' . $line->ref . '</a>';
+				if ($line->fk_c_status!=6) {
+					$result=$line->isObjectSignedExists();
+					if ($result<0) {
+						setEventMessages($line->error, null, 'errors');
+					} elseif ($result>0) {
+						print img_warning($langs->trans('LeadObjectWindExists'));
+					}
+				}
+				print '</td>';
+			}
 
-		if (! empty($arrayfields['t.ref']['checked']))
-		{
-			// Ref
-			print '<td><a href="card.php?id=' . $line->id . '&lead=1">' . $line->ref . '</a>';
-			if ($line->fk_c_status!=6) {
-				$result=$line->isObjectSignedExists();
-				if ($result<0) {
-					setEventMessages($line->error, null, 'errors');
-				}elseif ($result>0) {
-					print img_warning($langs->trans('LeadObjectWindExists'));
+			if ($columnKey == 't.ref_int' && !empty($arrayfields['t.ref_int']['checked'])) {
+				// RefInt
+				print '<td><a href="card.php?id=' . $line->id . '">' . $line->ref_int . '</a></td>';
+			}
+
+			if ($columnKey == 'so.nom' && !empty($arrayfields['so.nom']['checked'])) {
+				// Societe
+				print '<td>';
+				if (! empty($line->fk_soc) && $line->fk_soc != - 1) {
+					$soc = new Societe($db);
+					$soc->fetch($line->fk_soc);
+					print $soc->getNomURL(1);
+				} else {
+					print '&nbsp;';
+				}
+				print '</td>';
+			}
+
+			if ($columnKey == 'usr.lastname' && !empty($arrayfields['usr.lastname']['checked'])) {
+				// Commercial
+				print '<td>';
+				if (! empty($line->fk_user_resp)) {
+					$userstatic = new User($db);
+					$userstatic->fetch($line->fk_user_resp);
+					if (! empty($userstatic->id)) {
+						print $userstatic->getFullName($langs);
+					}
+				}
+				print '</td>';
+			}
+
+
+			if ($columnKey == 'leadsta.label' && !empty($arrayfields['leadsta.label']['checked'])) {
+				// Status
+				print '<td>' . $line->status_label . '</td>';
+			}
+
+			if ($columnKey == 'leadtype.label' && !empty($arrayfields['leadtype.label']['checked'])) {
+				// Type
+				print '<td>' . $line->type_label . '</td>';
+			}
+
+
+			if ($columnKey == 't.amount_prosp' && !empty($arrayfields['t.amount_prosp']['checked'])) {
+				// Amount prosp
+				print '<td align="right" nowrap>' . price($line->amount_prosp) . ' ' . $langs->getCurrencySymbol($conf->currency) . '</td>';
+			}
+			if ($columnKey == 't.amount_prosp') {
+				$totalamountguess += $line->amount_prosp;
+
+				// Amount real
+				$amount = $line->getRealAmount();
+				print '<td  align="right" nowrap>' . price($amount) . ' ' . $langs->getCurrencySymbol($conf->currency) . '</td>';
+				$totalamountreal += $amount;
+			}
+
+			if (isModEnabled('margin')) {
+				// Margin
+				if ($columnKey == 'margin' && !empty($arrayfields['margin']['checked'])) {
+					print '<td align="center" nowrap>' . price($marginInfos['total_margin']). $langs->getCurrencySymbol($conf->currency) . "</td>\n";
+					$totalmargin += $marginInfos['total_margin'];
+				}
+				// MarkRate
+				if ($columnKey == 'markRate' && !empty($arrayfields['markRate']['checked'])) {
+					print '<td align="right">' . (($marginInfos['total_mark_rate'] == '') ? '' : price($marginInfos['total_mark_rate'], null, null, null, null, $rounding) . '%') . '</td>';
 				}
 			}
-			print '</td>';
-		}
 
-		if (! empty($arrayfields['t.ref_int']['checked']))
-		{
-			// RefInt
-			print '<td><a href="card.php?id=' . $line->id . '">' . $line->ref_int . '</a></td>';
-		}
-
-		if (! empty($arrayfields['so.nom']['checked']))
-		{
-			// Societe
-			print '<td>';
-			if (! empty($line->fk_soc) && $line->fk_soc != - 1) {
-				$soc = new Societe($db);
-				$soc->fetch($line->fk_soc);
-				print $soc->getNomURL(1);
-			} else {
-				print '&nbsp;';
+			if ($columnKey == 't.date_closure' && !empty($arrayfields['t.date_closure']['checked'])) {
+				// Closure date
+				print '<td  align="right">' . dol_print_date($line->date_closure, 'daytextshort') . '</td>';
 			}
-			print '</td>';
-		}
 
-		if (! empty($arrayfields['usr.lastname']['checked']))
-		{
-			// Commercial
-			print '<td>';
-			if (! empty($line->fk_user_resp)) {
-				$userstatic = new User($db);
-				$userstatic->fetch($line->fk_user_resp);
-				if (! empty($userstatic->id)) {
-					print $userstatic->getFullName($langs);
-				}
-			}
-			print '</td>';
-		}
-
-
-		if (! empty($arrayfields['leadsta.label']['checked']))
-		{
-			// Status
-			print '<td>' . $line->status_label . '</td>';
-		}
-
-		if (! empty($arrayfields['leadtype.label']['checked']))
-		{
-			// Type
-			print '<td>' . $line->type_label . '</td>';
-		}
-
-
-		if (! empty($arrayfields['t.amount_prosp']['checked']))
-		{
-			// Amount prosp
-			print '<td align="right" nowrap>' . price($line->amount_prosp) . ' ' . $langs->getCurrencySymbol($conf->currency) . '</td>';
-		}
-		$totalamountguess += $line->amount_prosp;
-
-		// Amount real
-		$amount = $line->getRealAmount();
-		print '<td  align="right" nowrap>' . price($amount) . ' ' . $langs->getCurrencySymbol($conf->currency) . '</td>';
-		$totalamountreal += $amount;
-
-		if (isModEnabled('margin')) {
-			// Margin
-			if (!empty($arrayfields['margin']['checked'])) {
-				print '<td align="center" nowrap>' . price($marginInfos['total_margin']). $langs->getCurrencySymbol($conf->currency) . "</td>\n";
-				$totalmargin += $marginInfos['total_margin'];
-			}
-			// MarkRate
-			if (!empty($arrayfields['markRate']['checked'])) {
-				print '<td align="right">' . (($marginInfos['total_mark_rate'] == '') ? '' : price($marginInfos['total_mark_rate'], null, null, null, null, $rounding) . '%') . '</td>';
-			}
-		}
-
-		if (! empty($arrayfields['t.date_closure']['checked']))
-		{
-			// Closure date
-			print '<td  align="right">' . dol_print_date($line->date_closure, 'daytextshort') . '</td>';
-		}
-
-		// Extra fields
-		$TExtrafieldsLabels = $extrafields->attributes['lead']['label']?? [];
-		if (is_array($TExtrafieldsLabels) && count($TExtrafieldsLabels))
-		{
-			foreach($TExtrafieldsLabels as $key => $val)
-			{
-				if (! empty($arrayfields["leadextra.".$key]['checked']))
-				{
+			// Extra fields
+			if (strpos($columnKey, 'leadextra.') === 0) {
+				$key = substr($columnKey, strlen('leadextra.'));
+				if (! empty($arrayfields["leadextra.".$key]['checked'])) {
 					print '<td';
 					$align=$extrafields->getAlignFlag($key);
 					if ($align) print ' align="'.$align.'"';
 					print '>';
 					$tmpkey='options_'.$key;
-					if(!isset($line->array_options[$tmpkey])) $line->array_options[$tmpkey] = null;
+					if (!isset($line->array_options[$tmpkey])) $line->array_options[$tmpkey] = null;
 					print $extrafields->showOutputField($key, $line->array_options[$tmpkey], '', 'lead');
 					print '</td>';
 				}
 			}
-			if (! $i) $totalarray['nbfield']++;
 		}
 		print '<td align="center"><a href="card.php?id=' . $line->id . '&action=edit'.$urlToken.'">' . img_picto($langs->trans('Edit'), 'edit') . '</td>';
 		if ($user->hasRight('lead', 'delete')) {
 			print '<td align="center"><a href="card.php?id=' . $line->id . '&fromList=1&action=delete'.$urlToken.'">' . img_picto($langs->trans('delete'), 'delete') . '</td>';
-		}else print '<td></td>';
+		} else print '<td></td>';
 
 		print "</tr>\n";
 
 		$i ++;
 	}
 	print "<tr class='liste_total'>";
-	if (! empty($arrayfields['t.ref']['checked'])) print "<td class='liste_total'></td>";
-	if (! empty($arrayfields['t.ref_int']['checked'])) print "<td class='liste_total'></td>";
-	if (! empty($arrayfields['so.nom']['checked'])) print "<td class='liste_total'></td>";
-	if (! empty($arrayfields['usr.lastname']['checked'])) print "<td class='liste_total'></td>";
-	if (! empty($arrayfields['leadsta.label']['checked'])) print "<td class='liste_total'></td>";
-	if (! empty($arrayfields['leadtype.label']['checked'])) print "<td class='liste_total'></td>";
-	if (! empty($arrayfields['t.amount_prosp']['checked'])) print "<td class='liste_total right'>".price($totalamountguess).' ' . $langs->getCurrencySymbol($conf->currency) ."</td>";
-	print "<td class='liste_total right'>".price($totalamountreal).' ' . $langs->getCurrencySymbol($conf->currency) ."</td>";
-	if (isModEnabled('margin')) {
-		if (!empty($arrayfields['margin']['checked'])) {
-			print "<td class='liste_total'>". price($marginInfos['total_margin']). $langs->getCurrencySymbol($conf->currency)."</td>";
+	foreach ($arrayfields as $columnKey => $column) {
+		if ($columnKey == 't.ref' && !empty($arrayfields['t.ref']['checked'])) print "<td class='liste_total'></td>";
+		if ($columnKey == 't.ref_int' && !empty($arrayfields['t.ref_int']['checked'])) print "<td class='liste_total'></td>";
+		if ($columnKey == 'so.nom' && !empty($arrayfields['so.nom']['checked'])) print "<td class='liste_total'></td>";
+		if ($columnKey == 'usr.lastname' && !empty($arrayfields['usr.lastname']['checked'])) print "<td class='liste_total'></td>";
+		if ($columnKey == 'leadsta.label' && !empty($arrayfields['leadsta.label']['checked'])) print "<td class='liste_total'></td>";
+		if ($columnKey == 'leadtype.label' && !empty($arrayfields['leadtype.label']['checked'])) print "<td class='liste_total'></td>";
+		if ($columnKey == 't.amount_prosp' && !empty($arrayfields['t.amount_prosp']['checked'])) print "<td class='liste_total right'>".price($totalamountguess).' ' . $langs->getCurrencySymbol($conf->currency) ."</td>";
+		if ($columnKey == 't.amount_prosp') print "<td class='liste_total right'>".price($totalamountreal).' ' . $langs->getCurrencySymbol($conf->currency) ."</td>";
+		if (isModEnabled('margin')) {
+			if ($columnKey == 'margin' && !empty($arrayfields['margin']['checked'])) {
+				print "<td class='liste_total'>". price($marginInfos['total_margin']). $langs->getCurrencySymbol($conf->currency)."</td>";
+			}
+			if ($columnKey == 'markRate' && !empty($arrayfields['markRate']['checked'])) {
+				print "<td class='liste_total'></td>";
+			}
 		}
-	}
-	if (! empty($arrayfields['t.date_closure']['checked'])) print "<td class='liste_total'></td>";
-	// Extra fields
-	if (is_array($TExtrafieldsLabels) && count($TExtrafieldsLabels))
-	{
-		foreach($TExtrafieldsLabels as $key => $val)
-		{
-			if (! empty($arrayfields["leadextra.".$key]['checked']))
-			{
+		if ($columnKey == 't.date_closure' && !empty($arrayfields['t.date_closure']['checked'])) print "<td class='liste_total'></td>";
+		// Extra fields
+		if (strpos($columnKey, 'leadextra.') === 0) {
+			$key = substr($columnKey, strlen('leadextra.'));
+			if (! empty($arrayfields["leadextra.".$key]['checked'])) {
 				print '<td>';
 				print '</td>';
 			}
 		}
-		if (! $i) $totalarray['nbfield']++;
 	}
 	print "<td></td>";
 
@@ -665,12 +663,9 @@ if ($resql != - 1) {
 if (!empty($socid)) {
 	//print '</div>';
 	print '<div class="tabsAction">';
-	if ($user->hasRight('lead', 'write'))
-	{
-		print '<div class="inline-block divButAction"><a class="butAction" href="'.dol_buildpath('/lead/lead/card.php',1).'?action=create&socid='.$socid.'">'.$langs->trans('LeadCreate').'</a></div>';
-	}
-	else
-	{
+	if ($user->hasRight('lead', 'write')) {
+		print '<div class="inline-block divButAction"><a class="butAction" href="'.dol_buildpath('/lead/lead/card.php', 1).'?action=create&socid='.$socid.'">'.$langs->trans('LeadCreate').'</a></div>';
+	} else {
 		print '<div class="inline-block divButAction"><a class="butActionRefused" href="#" title="'.dol_escape_htmltag($langs->trans("NotAllowed")).'">'.$langs->trans('LeadCreate').'</a></div>';
 	}
 	print '</div>';

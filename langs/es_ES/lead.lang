@@ -34,12 +34,12 @@ LeadSimpleNumRefModelDesc=Return a reference like LEA-yymm-nnnn where yy is the 
 LeadSetup = Configuración Lead
 SettingsLead = Configuración
 LeadSetupPage = Cargar Lead Setup Page
-LeadNbDayDefaultClosure = Número de días a añadir a la fecha actual para calcular fecha cierre. 
+LeadNbDayDefaultClosure = Número de días a añadir a la fecha actual para calcular fecha cierre.
 LeadAdmVar=Admin valor
-LeadUserGroupAffect = Limitar usuarios asignables a un Lead a un grupo de usuarios. 
+LeadUserGroupAffect = Limitar usuarios asignables a un Lead a un grupo de usuarios.
 LeadForceUseThirdparty = Forzar usar Tercero en Leads.
-LeadForceUseThirdpartyHelp = Si seleccionas NO, los Lead sin Terceros asignados nunca serán visibles a usuarios sin el permiso "Extender acceso a todos los Terceros". 
-LeadAllowMultipleOnContract=Permitir a los usuarios añadir varios Leads a un solo contrato. 
+LeadForceUseThirdpartyHelp = Si seleccionas NO, los Lead sin Terceros asignados nunca serán visibles a usuarios sin el permiso "Extender acceso a todos los Terceros".
+LeadAllowMultipleOnContract=Permitir a los usuarios añadir varios Leads a un solo contrato.
 
 #
 # About page
@@ -116,9 +116,9 @@ LeadLink=Enlace Lead
 LeadLost=Lead Perdido
 LeadConfirmLost=Todos los presupuestos enlazados a este Lead serán cerrados (no firmados)
 LeadPropalCloseByLead=Presupuestos cerrados vs Leads perdidos. LeadObjectWindExists=Presupuesto cerrado o factura existe. (Estado del Lead debería ser Ganado)
-LeadLastLeadUpdated=Últimos %s Leads actualizados. 
-LeadCreatePropale=Crear presupuesto 
-LeadConfirmCreatePropale=Confirmar creación presupuesto. 
+LeadLastLeadUpdated=Últimos %s Leads actualizados.
+LeadCreatePropale=Crear presupuesto
+LeadConfirmCreatePropale=Confirmar creación presupuesto.
 LeadClonePropale=Clonar presupuesto
 LeadChoosePropale=Elege presupuesto
 LeadCreateContract=Crear contrato
@@ -141,6 +141,7 @@ LeadStepLabel=Etiqueta pasos
 LeadTypeCode=Código tipo
 LeadTypeLabel=Etiqueta tipos
 lead@lead=Leads
+object_lead@lead=Leads
 ExportDataset_leadPropal=Propal not linked with lead
 
 #

@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 ### Unreleased
 
 ## Release 2.8
+- FIX : Lead list - SQL injection through the filters, margin columns need the margin right, extra field columns follow their permission - *22/12/2026* - 2.8.3
+- FIX : COMPATV25 - Dolibarr 25 and PHP 8.5 compatibility: list columns can be moved from Dolibarr 25, picture of the global search and exports, dates of the numbering - *22/12/2026* - 2.8.3
+ + On upgrade: PHP 7.1 is now the minimum version, needed by the TechATM class shared by the ATM modules
 - FIX : Compat V24 - CSRF token added on state-changing GET action links (setmod, delete extrafield, unlink, swapstatut, deletecontact) for MAIN_SECURITY_CSRF_WITH_TOKEN=3 - **30/06/2026** - 2.8.2
 - FIX : Compat V24 - **30/06/2026** - 2.8.1
 - NEW : Compat V23 - **01/04/2026** - 2.8

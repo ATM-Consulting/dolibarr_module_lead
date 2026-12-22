@@ -21,6 +21,7 @@
  * \ingroup	lead
  * \brief		This file is an example module library
  * Put some comments here
+ * @return mixed
  */
 function leadAdminPrepareHead()
 {
@@ -44,7 +45,7 @@ function leadAdminPrepareHead()
 	$head[$h][2] = 'attributes';
 	$h ++;
 
-	$head[$h][0] = dol_buildpath("/lead/admin/about.php".$urlToken, 1);
+	$head[$h][0] = dol_buildpath("/lead/admin/lead_about.php".$urlToken, 1);
 	$head[$h][1] = $langs->trans("About");
 	$head[$h][2] = 'about';
 	$h ++;
@@ -97,10 +98,9 @@ function lead_prepare_head($object)
 	// DOCUMENTS
 	require_once DOL_DOCUMENT_ROOT.'/core/lib/files.lib.php';
 	require_once DOL_DOCUMENT_ROOT.'/core/class/link.class.php';
-	if(isset($conf->lead->multidir_output) && !empty($object->entity)){ // maybe one day the lead module will use entities
+	if (isset($conf->lead->multidir_output) && !empty($object->entity)) { // maybe one day the lead module will use entities
 		$upload_dir = $conf->lead->multidir_output[$object->entity]."/".dol_sanitizeFileName($object->ref);
-	}
-	else{
+	} else {
 		$upload_dir = $conf->lead->dir_output . "/" . dol_sanitizeFileName($object->ref);
 	}
 
@@ -114,14 +114,13 @@ function lead_prepare_head($object)
 	$h ++;
 
 	// NOTES
-	if (!getDolGlobalString('MAIN_DISABLE_NOTES_TAB'))
-	{
+	if (!getDolGlobalString('MAIN_DISABLE_NOTES_TAB')) {
 		$nbNote = 0;
-		if(!empty($object->note_private)) $nbNote++;
-		if(!empty($object->note_public)) $nbNote++;
+		if (!empty($object->note_private)) $nbNote++;
+		if (!empty($object->note_public)) $nbNote++;
 		$head[$h][0] = dol_buildpath("/lead/lead/note.php", 1) . '?id=' . $object->id.$urlToken;
 		$head[$h][1] = $langs->trans('Notes');
-		if($nbNote > 0) $head[$h][1].= '<span class="badge marginleftonlyshort">'.$nbNote.'</span>';
+		if ($nbNote > 0) $head[$h][1].= '<span class="badge marginleftonlyshort">'.$nbNote.'</span>';
 		$head[$h][2] = 'note';
 		$h++;
 	}

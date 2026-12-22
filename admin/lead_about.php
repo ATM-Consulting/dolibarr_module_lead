@@ -17,7 +17,7 @@
  */
 
 /**
- * \file		admin/about.php
+ * \file		admin/lead_about.php
  * \ingroup	lead
  * \brief		This file is an example about page
  * Put some comments here
@@ -75,7 +75,7 @@ $head = leadAdminPrepareHead();
 print dol_get_fiche_head($head, 'about', $langs->trans("Module103111Name"), 0, 'lead@lead');
 
 require_once __DIR__ . '/../class/techatm.class.php';
-$techATM = new \lead\TechATM($db);
+$techATM = new \ATM\Lead\TechATM($db);
 
 require_once __DIR__ . '/../core/modules/modLead.class.php';
 $moduleDescriptor = new modLead($db);
