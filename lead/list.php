@@ -53,6 +53,11 @@ if (isModEnabled('margin')) {
 $extrafields = new ExtraFields($db);
 $extralabels = $extrafields->fetch_name_optionals_label($object->table_element, true);
 $search_array_options=$extrafields->getOptionalsFromPost($extralabels, '', 'search_');
+foreach ($extrafields->attributes['lead']['perms'] ?? array() as $key => $perms) {
+	if ((string) $perms !== '' && (int) dol_eval((string) $perms, 1, 1, '1') <= 0) {
+		unset($extrafields->attributes['lead']['label'][$key], $search_array_options['search_options_'.$key]);
+	}
+}
 
 // Security check
 if (! $user->hasRight('lead', 'read'))
@@ -64,7 +69,12 @@ $page = GETPOST('page', 'int');
 $page = intval($page);
 
 //Socid is fill when come from thirdparty tabs
-$socid=GETPOST('socid', 'int');
+$socid = (int) GETPOST('socid', 'int');
+if ($user->socid > 0) {
+	$socid = (int) $user->socid;
+} elseif ($socid > 0) {
+	restrictedArea($user, 'societe', $socid, '&societe');
+}
 
 //view type is special predefined filter
 $viewtype=GETPOST('viewtype', 'alpha');
@@ -210,7 +220,7 @@ $arrayfields = array(
 		),
 );
 
-if (isModEnabled('margin')) {
+if (isModEnabled('margin') && $user->hasRight('margins', 'liretous')) {
 	$arrayfields['margin'] = array('label'=>$langs->trans("Margin"), 'checked'=>0, 'position'=>80);
 	$arrayfields['markRate'] = array('label'=>$langs->trans("MarkRate"), 'checked'=>0, 'position'=>90);
 }
@@ -225,7 +235,7 @@ if (is_array($TExtrafieldsLabel) && count($TExtrafieldsLabel)) {
 					'label' => $TExtrafieldsLabel[$key],
 					'checked' => $extrafields->attributes['lead']['list'][$key],
 					'position' => 1000 + (int) $extrafields->attributes['lead']['pos'][$key],
-					'enabled' => $extrafields->attributes['lead']['perms'][$key]
+					'enabled' => 1
 			);
 		}
 	}
@@ -273,7 +283,7 @@ if (GETPOST("button_removefilter_x", 'alpha') || GETPOST("button_removefilter.x"
 	$search_propalref='';
 	$search_propalid='';
 	$search_array_options=array();
-	$filter=array();
+	$filter = $socid > 0 ? array('so.rowid' => $socid) : array();
 }
 
 if (!empty($socid)) {

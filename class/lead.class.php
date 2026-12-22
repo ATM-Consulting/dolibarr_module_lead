@@ -534,17 +534,17 @@ class Lead extends CommonObject
 		if (is_array($filter)) {
 			foreach ($filter as $key => $value) {
 				if (($key == 't.fk_c_status') || ($key == 't.rowid') || ($key == 'so.rowid') || ($key == 't.fk_c_type') || ($key == 't.fk_user_resp')) {
-					$sql .= ' AND ' . $key . ' = ' . $value;
+					$sql .= ' AND ' . $key . ' = ' . ((int) $value);
 				} elseif ($key == 't.date_closure<') {
 					// To allow $filter['YEAR(s.dated)']=>$year
 					$sql .= " AND t.date_closure<='" . $this->db->idate($value) . "'";
 				} elseif (strpos($key, 'date')) {
 					// To allow $filter['YEAR(s.dated)']=>$year
-					$sql .= ' AND ' . $key . ' = \'' . $value . '\'';
+					$sql .= ' AND ' . $key . ' = \'' . $this->db->escape($value) . '\'';
 				} elseif ($key == 't.fk_c_status !IN') {
-					$sql .= ' AND t.fk_c_status NOT IN (' . $value . ')';
+					$sql .= ' AND t.fk_c_status NOT IN (' . $this->db->sanitize($value) . ')';
 				} elseif ($key == 't.rowid !IN') {
-					$sql .= ' AND t.rowid NOT IN (' . $value . ')';
+					$sql .= ' AND t.rowid NOT IN (' . $this->db->sanitize($value) . ')';
 				} elseif (strpos($key, 'leadextra.') !== false) {
 					$sql .= ' AND '.$value;
 				} else {
@@ -554,7 +554,7 @@ class Lead extends CommonObject
 		}
 
 		if (! empty($sortfield)) {
-			$sql .= " ORDER BY " . $sortfield . ' ' . $sortorder;
+			$sql .= $this->db->order($sortfield, $sortorder);
 		}
 
 		if (! empty($limit)) {
