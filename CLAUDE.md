@@ -37,8 +37,12 @@ Hooks (`module_parts['hooks']`) : `commonobject`, `commcard`, `propalcard`, `con
 ## Conventions
 
 - **Code, commentaires, logs et identifiants en anglais.** Les chaînes utilisateur passent par `langs/`.
-- `fetchAll`/`load_previous_next_ref_custom` construisent leur propre SQL : préférer des requêtes
-  préparées / `$db->escape` (dette préexistante de concaténation de filtre à surveiller).
+- `fetchAll`/`load_previous_next_ref_custom` construisent leur propre SQL : convertir ou échapper toute
+  valeur ajoutée.
+- **Filtres de `Lead::fetchAll()`** : les clés partent telles quelles dans la requête, jamais une clé reçue de
+  l'utilisateur. Une valeur `leadextra.*` est du SQL déjà construit par `natural_search()`.
+- **Colonnes des listes** : filtres, titres et lignes bouclent sur `$arrayfields`. Une colonne
+  ajoutée hors de cette boucle se décale quand l'utilisateur déplace les colonnes (Dolibarr 25).
 - Comparaisons strictes (`===`), échappement à l'affichage.
 - **Releases de compatibilité** : une passe de compat majeure produit *toujours* une release,
   même sans changement de code. Bump **PATCH** du `$this->version` dans le descriptor +

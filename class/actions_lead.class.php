@@ -22,6 +22,9 @@
  */
 require_once __DIR__.'/../backport/v19/core/class/commonhookactions.class.php';
 
+/**
+ * Class ActionsLead
+ */
 class ActionsLead extends lead\RetroCompatCommonHookActions // extends CommonObject
 {
 
@@ -33,11 +36,11 @@ class ActionsLead extends lead\RetroCompatCommonHookActions // extends CommonObj
 	 * @param string $action current action (if set). Generally create or edit or null
 	 * @return int Hook status
 	 */
-	function showLinkedObjectBlock($parameters, $object, $action) {
+	public function showLinkedObjectBlock($parameters, $object, $action)
+	{
 		global $conf, $langs, $db, $user;
 
-		if (!$user->hasRight('lead', 'read'))
-		{
+		if (!$user->hasRight('lead', 'read')) {
 			return 0;
 		}
 
@@ -46,7 +49,7 @@ class ActionsLead extends lead\RetroCompatCommonHookActions // extends CommonObj
 		$lead = new Lead($db);
 
 		$authorized_object = array ();
-		foreach ( $lead->listofreferent as $referent ) {
+		foreach ($lead->listofreferent as $referent) {
 			$authorized_object[] = $referent['table'];
 		}
 
@@ -62,7 +65,7 @@ class ActionsLead extends lead\RetroCompatCommonHookActions // extends CommonObj
 			}
 			// Build exlcude already linked lead
 			$array_exclude_lead = array ();
-			foreach ( $lead->doclines as $line ) {
+			foreach ($lead->doclines as $line) {
 				$array_exclude_lead[] = $line->id;
 			}
 
@@ -96,7 +99,7 @@ class ActionsLead extends lead\RetroCompatCommonHookActions // extends CommonObj
 				print '</tr>';
 			}
 
-			foreach ( $lead->doclines as $line ) {
+			foreach ($lead->doclines as $line) {
 				print '<tr><td>';
 				print $line->getNomUrl(1).' - '.$line->ref_int.' ('.$line->status_label.' - '.$line->type_label.')';
 				print '<a href="' . dol_buildpath("/lead/lead/manage_link.php", 1) . '?action=unlink&token=' . newToken() . '&sourceid=' . (!empty($object->rowid) ? $object->rowid : $object->id);
@@ -126,7 +129,8 @@ class ActionsLead extends lead\RetroCompatCommonHookActions // extends CommonObj
 	 * @param HookManager $hookmanager class instance
 	 * @return int Hook status
 	 */
-	function addMoreActionsButtons($parameters, &$object, &$action, $hookmanager) {
+	public function addMoreActionsButtons($parameters, &$object, &$action, $hookmanager)
+	{
 		global $langs, $conf, $user, $db ,$bc;
 
 		$current_context = explode(':', $parameters['context']);
@@ -151,7 +155,6 @@ class ActionsLead extends lead\RetroCompatCommonHookActions // extends CommonObj
 			print $js;
 
 			if ($user->hasRight('lead', 'read')) {
-
 				require_once 'lead.class.php';
 				$lead = new Lead($db);
 
@@ -181,7 +184,7 @@ class ActionsLead extends lead\RetroCompatCommonHookActions // extends CommonObj
 				$html .= '</tr></table></td>';
 				$html .= '</tr>';
 
-				foreach ( $lead->lines as $lead_line ) {
+				foreach ($lead->lines as $lead_line) {
 					$var = ! $var;
 					$html .='<tr '. $bc[$var].'>';
 					$html .= '<td>'.$lead_line->getNomUrl(1).'</td>';
@@ -247,10 +250,11 @@ class ActionsLead extends lead\RetroCompatCommonHookActions // extends CommonObj
 	 * @param HookManager $hookmanager class instance
 	 * @return int
 	 */
-	public function addSearchEntry($parameters, &$object, &$action, $hookmanager) {
+	public function addSearchEntry($parameters, &$object, &$action, $hookmanager)
+	{
 		global $langs, $db, $user;
 
-		if (!$user->hasRight('lead', 'read')){
+		if (!$user->hasRight('lead', 'read')) {
 			return 0;
 		}
 
@@ -259,7 +263,7 @@ class ActionsLead extends lead\RetroCompatCommonHookActions // extends CommonObj
 		$langs->load('lead@lead');
 		$this->results['searchintolead'] = array (
 				'position' => 103111,
-				'text' => img_object('', 'lead@lead') . ' ' . $langs->trans("Module103111Name"),
+				'text' => img_picto('', 'object_lead@lead') . ' ' . $langs->trans("Module103111Name"),
 				'url' => dol_buildpath('/lead/lead/list.php', 1) . '?search_ref=' . urlencode($parameters['search_boxvalue'])
 		);
 
@@ -267,42 +271,41 @@ class ActionsLead extends lead\RetroCompatCommonHookActions // extends CommonObj
 	}
 
 	/**
-	 * @param $parameters
-	 * @param $object
-	 * @param $action
-	 * @param $hookmanager
+	 * @param array<string,mixed> $parameters Parameters
+	 * @param CommonObject $object Object
+	 * @param string $action Action
+	 * @param HookManager $hookmanager Hookmanager
 	 * @return void
 	 * @throws Exception
 	 */
-	public function createFrom($parameters, &$object, &$action, $hookmanager){
+	public function createFrom($parameters, &$object, &$action, $hookmanager)
+	{
 		global $db;
 
-		if (in_array('invoicecard',explode(':',$parameters['context'])))
-		{
+		if (in_array('invoicecard', explode(':', $parameters['context']))) {
 			// lorsque qu'une propal est liée à une affaire  et que l'on créer une facture
 			// depuis cette propale, nous voulons que cette facture soit également liée à l'affaire.
 			//
 			// on test que le objFRom est bien un obj propal
-			if ($parameters['objFrom'] instanceof Propal ){
-
+			if ($parameters['objFrom'] instanceof Propal ) {
 					// on recupere l'id de l'affaire linké à la propal
 					$obj = $parameters['objFrom'];
 					$obj->fetchObjectLinked();
 
 
-					if (is_array($obj->linkedObjectsIds) && array_key_exists('lead',$obj->linkedObjectsIds) && count($obj->linkedObjectsIds['lead']) == 1) {
-						$leadId = array_pop($obj->linkedObjectsIds['lead']);
-						$lead = new Lead($db);
-						$result = $lead->fetch($leadId);
-						if ($result){
-							// link de la facture à l'affaire
-							$lead->add_object_linked('facture', $object->id);
-							dol_syslog("linked lead to invoice. ",6);
-						}else{
-							dol_syslog("fetch lead error. id lead :  ".$leadId  .  ", facture id : ".$object->id ,3);
-						}
+				if (is_array($obj->linkedObjectsIds) && array_key_exists('lead', $obj->linkedObjectsIds) && count($obj->linkedObjectsIds['lead']) == 1) {
+					$leadId = array_pop($obj->linkedObjectsIds['lead']);
+					$lead = new Lead($db);
+					$result = $lead->fetch($leadId);
+					if ($result) {
+						// link de la facture à l'affaire
+						$lead->add_object_linked('facture', $object->id);
+						dol_syslog("linked lead to invoice. ", 6);
+					} else {
+						dol_syslog("fetch lead error. id lead :  ".$leadId  .  ", facture id : ".$object->id, 3);
 					}
 				}
+			}
 		}
 	}
 
@@ -320,10 +323,10 @@ class ActionsLead extends lead\RetroCompatCommonHookActions // extends CommonObj
 	public function completeTabsHead(&$parameters, $object, &$action, $hookmanager)
 	{
 		global $langs, $db;
-		if (in_array('thirdpartydao', explode(':',$parameters['context']))){
+		if (in_array('thirdpartydao', explode(':', $parameters['context']))) {
 			require_once __DIR__.'/lead.class.php';
 			$lead = new Lead($db);
-			foreach ($parameters['head'] as $h => &$headV) if(!empty($headV) && $headV[1] == $langs->trans("Module103111Name")){
+			foreach ($parameters['head'] as $h => &$headV) if (!empty($headV) && $headV[1] == $langs->trans("Module103111Name")) {
 				$nbtotalofrecords = $lead->fetchAll('', '', 0, 0,  array('so.rowid' => $object->id));
 				if ($nbtotalofrecords > 0) {
 					$headV[1] = $headV[1]  . ' <span class="badge">' . $nbtotalofrecords . '</span>';
@@ -334,5 +337,4 @@ class ActionsLead extends lead\RetroCompatCommonHookActions // extends CommonObj
 		}
 		return 0;
 	}
-
 }

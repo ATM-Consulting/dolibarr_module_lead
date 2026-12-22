@@ -29,19 +29,19 @@ dol_include_once('/lead/core/modules/lead/modules_lead.php');
 class mod_lead_simple extends ModeleNumRefLead
 {
 
-	var $version = 'dolibarr'; // 'development', 'experimental', 'dolibarr'
-	var $prefix = 'LEA-';
+	public $version = 'dolibarr'; // 'development', 'experimental', 'dolibarr'
+	public $prefix = 'LEA-';
 
-	var $error = '';
+	public $error = '';
 
-	var $nom = "Simple";
+	public $nom = "Simple";
 
 	/**
 	 * Return description of numbering module
 	 *
 	 * @return string Text with description
 	 */
-	function info()
+	public function info()
 	{
 		global $langs;
 		return $langs->trans("LeadSimpleNumRefModelDesc", $this->prefix);
@@ -52,7 +52,7 @@ class mod_lead_simple extends ModeleNumRefLead
 	 *
 	 * @return string Example
 	 */
-	function getExample()
+	public function getExample()
 	{
 		return $this->prefix . "1402-0001";
 	}
@@ -63,7 +63,7 @@ class mod_lead_simple extends ModeleNumRefLead
 	 *
 	 * @return boolean false si conflit, true si ok
 	 */
-	function canBeActivated()
+	public function canBeActivated()
 	{
 		global $conf, $langs;
 
@@ -100,7 +100,7 @@ class mod_lead_simple extends ModeleNumRefLead
 	 * @param Lead $lead Lead
 	 * @return string Valeur
 	 */
-	function getNextValue($fk_user, $objsoc, $lead)
+	public function getNextValue($fk_user, $objsoc, $lead)
 	{
 		global $db, $conf;
 
@@ -115,8 +115,7 @@ class mod_lead_simple extends ModeleNumRefLead
 			$obj = $db->fetch_object($resql);
 			if ($obj)
 				$max = intval($obj->max);
-			else
-				$max = 0;
+			else $max = 0;
 		} else {
 			dol_syslog("mod_lead_simple::getNextValue sql=" . $sql);
 			return - 1;
@@ -124,8 +123,7 @@ class mod_lead_simple extends ModeleNumRefLead
 
 		$date = empty($lead->datec) ? dol_now() : $lead->datec;
 
-		// $yymm = strftime("%y%m",time());
-		$yymm = strftime("%y%m", $date);
+		$yymm = dol_print_date($date, "%y%m");
 		$num = sprintf("%04s", $max + 1);
 
 		dol_syslog("mod_lead_simple::getNextValue return " . $this->prefix . $yymm . "-" . $num);
